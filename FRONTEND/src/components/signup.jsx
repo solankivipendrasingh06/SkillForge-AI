@@ -2,6 +2,7 @@ import React, { useState, useContext } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import { SkillsContext } from '../context/SkillsContext';
+import { API_BASE_URL } from '../config/api';
 
 const Register = () => {
   const [formData, setFormData] = useState({
@@ -24,7 +25,7 @@ const Register = () => {
     e.preventDefault();
 
     try {
-      const response = await axios.post('http://localhost:3001/api/register', formData);
+      const response = await axios.post(`${API_BASE_URL}/api/register`, formData);
       alert(response.data.msg);
       // If registration is successful and user data is returned, log them in
       if (response.data.user) {

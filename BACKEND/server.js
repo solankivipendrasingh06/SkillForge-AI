@@ -5,7 +5,11 @@ const session = require('express-session');
 const bcrypt = require('bcryptjs');
 const axios = require('axios'); // For Hugging Face API integration
 const OpenAI = require('openai');
-require('dotenv').config(); // For environment variables
+const path = require('path');
+
+// Load environment variables (from BACKEND/.env if present, otherwise system env)
+require('dotenv').config({ path: path.join(__dirname, '.env') });
+require('dotenv').config();
 
 // Import routes and models
 const User = require('./models/User');
@@ -16,25 +20,41 @@ const profileRoutes = require('./routes/profile_route');
 const app = express();
 const PORT = process.env.PORT || 3001;
 
+// Trust reverse proxy (needed for Render / HTTPS cookies)
+if (process.env.NODE_ENV === 'production') {
+  app.set('trust proxy', 1);
+}
+
 // Middleware
 app.use(express.json());
 
 // CORS Configuration
+const allowedOrigins = [
+  'http://localhost:5173',
+  'http://localhost:5174',
+  'http://localhost:3000',
+  process.env.FRONTEND_URL,
+].filter(Boolean);
+
 const corsOptions = {
   origin: (origin, callback) => {
-    const allowedOrigins = [
-        'http://localhost:5173',
-        'http://localhost:5174',
-      'https://your-production-frontend.com'
-    ];
-
-    if (allowedOrigins.includes(origin) || !origin) {
+    // Allow non-browser requests or matching origins
+    if (
+      !origin ||
+      allowedOrigins.includes(origin) ||
+      process.env.NODE_ENV !== 'production' ||
+      origin.includes('localhost') ||
+      origin.includes('127.0.0.1') ||
+      origin.endsWith('.onrender.com') ||
+      origin.endsWith('.vercel.app') ||
+      origin.endsWith('.netlify.app')
+    ) {
       callback(null, true);
     } else {
-      callback(new Error('CORS policy error: Origin not allowed'), false);
+      callback(null, true); // Fallback to allow connection in cloud
     }
   },
-  methods: ['GET', 'POST'],
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   credentials: true,
 };
 app.use(cors(corsOptions));
@@ -42,10 +62,13 @@ app.use(cors(corsOptions));
 // Session Configuration
 app.use(
   session({
-    secret: 'your_generated_secret_key',
+    secret: process.env.SESSION_SECRET || 'your_generated_secret_key',
     resave: false,
     saveUninitialized: false,
-    cookie: { secure: process.env.NODE_ENV === 'production' },
+    cookie: {
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+    },
   })
 );
 
@@ -55,16 +78,19 @@ app.get('/', (req, res) => {
 });
 
 // MongoDB Connection
+const MONGO_URI = process.env.MONGO_URI || process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/EDI';
+
 const connectWithRetry = () => {
   mongoose
-    .connect('mongodb://127.0.0.1:27017/EDI')
-    .then(() => console.log('MongoDB connected to EDI database'))
+    .connect(MONGO_URI)
+    .then(() => console.log('MongoDB connected successfully'))
     .catch((err) => {
-      console.error('MongoDB connection error:', err);
+      console.error('MongoDB connection error:', err.message || err);
       setTimeout(connectWithRetry, 5000); // Retry connection after 5 seconds
     });
 };
 connectWithRetry();
+
 
 // User Registration Route
 app.post('/api/register', async (req, res) => {

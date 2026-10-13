@@ -2,6 +2,7 @@ import React, { useState, useContext } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import { SkillsContext } from '../context/SkillsContext';
+import { API_BASE_URL } from '../config/api';
 
 const Login = () => {
   const [formData, setFormData] = useState({
@@ -22,7 +23,7 @@ const Login = () => {
     e.preventDefault();
 
     try {
-      const response = await axios.post('http://localhost:3001/api/login', formData);
+      const response = await axios.post(`${API_BASE_URL}/api/login`, formData);
       if (response.data.user) {
         alert('Login successful!');
         login(response.data.user); // Update context

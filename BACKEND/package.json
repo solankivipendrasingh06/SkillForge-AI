@@ -1,4 +1,12 @@
 {
+  "name": "skillforge-backend",
+  "version": "1.0.0",
+  "description": "SkillForge Backend API",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
   "dependencies": {
     "@huggingface/inference": "^2.8.1",
     "axios": "^1.7.7",

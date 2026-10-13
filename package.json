@@ -1,0 +1,16 @@
+{
+  "name": "skillforge",
+  "version": "1.0.0",
+  "description": "SkillForge - Skill Based Adaptive Learning Platform",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "build": "cd BACKEND && npm install",
+    "postinstall": "cd BACKEND && npm install",
+    "backend": "cd BACKEND && node server.js",
+    "frontend": "cd FRONTEND && npm run dev"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

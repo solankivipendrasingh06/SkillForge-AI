@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { FaStar, FaStarHalfAlt } from 'react-icons/fa'; // Importing star icons
+import { API_BASE_URL } from '../config/api';
 
 const CourseCategorizer = ({ courses, level }) => {
   const [filteredCourses, setFilteredCourses] = useState([]);
@@ -21,7 +22,7 @@ const CourseCategorizer = ({ courses, level }) => {
           courses.map(async (course) => {
             const courseContent = course.contents.join('. '); // Join the content array into a single string
 
-            const response = await axios.post('http://localhost:3001/categorize', {
+            const response = await axios.post(`${API_BASE_URL}/categorize`, {
               content: courseContent,
             });
 

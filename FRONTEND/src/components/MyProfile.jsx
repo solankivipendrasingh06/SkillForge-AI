@@ -5,6 +5,7 @@ import { SkillsContext } from "../context/SkillsContext";
 import { ALL_COURSES } from "../data/courseData";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
+import { API_BASE_URL } from "../config/api";
 import { 
   FaBookReader, 
   FaTrophy, 
@@ -94,7 +95,7 @@ const MyProfile = () => {
       interestedSkills,
     };
 
-    axios.post("http://localhost:3001/api/profile", userDetails)
+    axios.post(`${API_BASE_URL}/api/profile`, userDetails)
       .then(response => {
         updateProfile({ name, email, location, skills });
         setSuccessMessage("Profile updated successfully!");

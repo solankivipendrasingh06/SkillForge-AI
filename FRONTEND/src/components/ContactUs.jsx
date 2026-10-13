@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import Header from './Header';
 import Footer from './Footer';
+import { API_BASE_URL } from '../config/api';
 
 // Testimonial data could be fetched from an API instead of being hardcoded
 const testimonials = [
@@ -50,7 +51,7 @@ const ContactUs = () => {
 
         // Sending form data to the backend
         try {
-            const response = await fetch('http://localhost:3001/api/contactus', {
+            const response = await fetch(`${API_BASE_URL}/api/contactus`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
