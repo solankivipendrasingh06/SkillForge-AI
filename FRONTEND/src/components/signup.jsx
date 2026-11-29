@@ -1,6 +1,6 @@
 import React, { useState, useContext } from 'react';
 import axios from 'axios';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { SkillsContext } from '../context/SkillsContext';
 import { API_BASE_URL } from '../config/api';
 
@@ -11,6 +11,7 @@ const Register = () => {
     mobile: '',
     password: '',
   });
+  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
   const { login } = useContext(SkillsContext);
 
@@ -23,21 +24,49 @@ const Register = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setLoading(true);
 
     try {
-      const response = await axios.post(`${API_BASE_URL}/api/register`, formData);
-      alert(response.data.msg);
-      // If registration is successful and user data is returned, log them in
+      const response = await axios.post(`${API_BASE_URL}/api/register`, formData, {
+        withCredentials: true,
+      });
+
+      // Registration successful — now auto-login the user
+      // The register endpoint returns { msg, user? }
       if (response.data.user) {
+        // Backend returned user object directly
         login(response.data.user);
         navigate('/');
       } else {
-        // Otherwise redirect to login
-        navigate('/login');
+        // Backend registered OK but didn't return user; do a login call automatically
+        try {
+          const loginResp = await axios.post(`${API_BASE_URL}/api/login`, {
+            email: formData.email,
+            password: formData.password,
+          }, { withCredentials: true });
+
+          if (loginResp.data.user) {
+            login(loginResp.data.user);
+            navigate('/');
+          } else {
+            // Fallback: redirect to login page
+            alert('Registration successful! Please log in.');
+            navigate('/login');
+          }
+        } catch {
+          alert('Registration successful! Please log in.');
+          navigate('/login');
+        }
       }
     } catch (error) {
-      console.error('Error during registration:', error); 
-      alert(error.response?.data?.msg || 'An error occurred'); 
+      console.error('Error during registration:', error);
+      if (!error.response) {
+        alert('Cannot connect to server. Please make sure the backend is running on port 3001.');
+      } else {
+        alert(error.response?.data?.msg || 'Registration failed. Please try again.');
+      }
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -51,7 +80,7 @@ const Register = () => {
             name="name"
             placeholder="Full Name"
             style={styles.input}
-            value={formData.name} 
+            value={formData.name}
             onChange={handleChange}
             required
           />
@@ -82,9 +111,14 @@ const Register = () => {
             onChange={handleChange}
             required
           />
-          <button type="submit" style={styles.button}>Register</button>
+          <button type="submit" style={styles.button} disabled={loading}>
+            {loading ? 'Registering...' : 'Register'}
+          </button>
         </form>
-        <p style={styles.footerText}>Already have an account? <a href="/login" style={styles.link}>Login here</a>.</p>
+        {/* Use React Router Link — not <a href> — to avoid full page reloads */}
+        <p style={styles.footerText}>
+          Already have an account? <Link to="/login" style={styles.link}>Login here</Link>.
+        </p>
       </div>
     </div>
   );
@@ -103,11 +137,11 @@ const styles = {
     backgroundColor: '#fff',
     padding: '40px',
     borderRadius: '12px',
-    boxShadow: '0 10px 30px rgba(0, 0, 0, 0.1), 0 4px 12px rgba(0, 0, 0, 0.05)', // Enhanced, layered shadow
+    boxShadow: '0 10px 30px rgba(0, 0, 0, 0.1), 0 4px 12px rgba(0, 0, 0, 0.05)',
     maxWidth: '450px',
     width: '100%',
     textAlign: 'center',
-    transition: 'transform 0.3s ease, box-shadow 0.3s ease', // Smooth hover effects
+    transition: 'transform 0.3s ease, box-shadow 0.3s ease',
   },
   title: {
     fontSize: '28px',

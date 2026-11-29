@@ -1,6 +1,6 @@
 import React, { useState, useContext } from 'react';
 import axios from 'axios';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { SkillsContext } from '../context/SkillsContext';
 import { API_BASE_URL } from '../config/api';
 
@@ -9,6 +9,7 @@ const Login = () => {
     email: '',
     password: '',
   });
+  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
   const { login } = useContext(SkillsContext);
 
@@ -21,28 +22,37 @@ const Login = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setLoading(true);
 
     try {
-      const response = await axios.post(`${API_BASE_URL}/api/login`, formData);
+      const response = await axios.post(`${API_BASE_URL}/api/login`, formData, {
+        withCredentials: true,
+      });
+
       if (response.data.user) {
-        alert('Login successful!');
-        login(response.data.user); // Update context
+        login(response.data.user); // Update context & localStorage
         navigate('/');
       } else {
-        alert('Unexpected response format.');
+        alert('Unexpected response from server. Please try again.');
       }
     } catch (error) {
       console.error('Login error:', error);
-      if (error.response && error.response.status === 400) {
-        if (error.response.data.msg === 'User not found') {
-          alert('User not found, redirecting to registration.');
+      if (!error.response) {
+        // Network error — backend not running
+        alert('Cannot connect to server. Please make sure the backend is running on port 3001.');
+      } else if (error.response.status === 400) {
+        const msg = error.response.data?.msg || 'Invalid credentials';
+        if (msg === 'User not found') {
+          alert('No account found with this email. Redirecting to registration.');
           navigate('/signup');
         } else {
-          alert(error.response.data.msg);
+          alert(msg);
         }
       } else {
-        alert('An error occurred. Please try again.');
+        alert('An unexpected error occurred. Please try again.');
       }
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -69,9 +79,14 @@ const Login = () => {
             onChange={handleChange}
             required
           />
-          <button type="submit" style={styles.button}>Login</button>
+          <button type="submit" style={styles.button} disabled={loading}>
+            {loading ? 'Logging in...' : 'Login'}
+          </button>
         </form>
-        <p style={styles.footerText}>Don’t have an account? <a href="/signup" style={styles.link}>Register here</a>.</p>
+        {/* Use React Router Link — not <a href> — to avoid full page reloads */}
+        <p style={styles.footerText}>
+          Don't have an account? <Link to="/signup" style={styles.link}>Register here</Link>.
+        </p>
       </div>
     </div>
   );
@@ -90,11 +105,11 @@ const styles = {
     backgroundColor: '#fff',
     padding: '40px',
     borderRadius: '12px',
-    boxShadow: '0 10px 30px rgba(0, 0, 0, 0.1), 0 4px 12px rgba(0, 0, 0, 0.05)', // Same professional shadow as Register
+    boxShadow: '0 10px 30px rgba(0, 0, 0, 0.1), 0 4px 12px rgba(0, 0, 0, 0.05)',
     maxWidth: '450px',
     width: '100%',
     textAlign: 'center',
-    transition: 'transform 0.3s ease, box-shadow 0.3s ease', // Smooth hover effect
+    transition: 'transform 0.3s ease, box-shadow 0.3s ease',
   },
   title: {
     fontSize: '28px',
@@ -122,7 +137,7 @@ const styles = {
   button: {
     marginTop: '20px',
     padding: '12px 0',
-    backgroundColor: '#28a745',  // Changed to green to indicate login success
+    backgroundColor: '#28a745',
     color: '#fff',
     border: 'none',
     borderRadius: '6px',

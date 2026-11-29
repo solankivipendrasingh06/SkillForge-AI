@@ -68,6 +68,7 @@ app.use(
     cookie: {
       secure: process.env.NODE_ENV === 'production',
       sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+      maxAge: 1000 * 60 * 60 * 24 * 7, // 7 days
     },
   })
 );
@@ -75,6 +76,25 @@ app.use(
 // Basic health route
 app.get('/', (req, res) => {
   res.send('SkillForge backend is running');
+});
+
+// Session check — returns the logged-in user from the session (if any)
+app.get('/api/me', (req, res) => {
+  if (req.session && req.session.user) {
+    return res.json({ user: req.session.user });
+  }
+  res.status(401).json({ msg: 'Not authenticated' });
+});
+
+// Logout route
+app.post('/api/logout', (req, res) => {
+  req.session.destroy((err) => {
+    if (err) {
+      return res.status(500).json({ msg: 'Logout failed' });
+    }
+    res.clearCookie('connect.sid');
+    res.json({ msg: 'Logged out successfully' });
+  });
 });
 
 // MongoDB Connection
@@ -113,7 +133,18 @@ app.post('/api/register', async (req, res) => {
     });
 
     await newUser.save();
-    res.status(201).json({ msg: 'User registered successfully' });
+
+    // Return user data so the frontend can auto-login after registration
+    const userPayload = {
+      id: newUser._id,
+      name: newUser.name,
+      email: newUser.email,
+    };
+
+    // Also set the session so the user is logged in immediately
+    req.session.user = userPayload;
+
+    res.status(201).json({ msg: 'User registered successfully', user: userPayload });
   } catch (err) {
     console.error('Register error:', err);
     res.status(500).json({ msg: 'Server error', error: err.message });

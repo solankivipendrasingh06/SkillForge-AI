@@ -1,4 +1,6 @@
 import React, { createContext, useState, useEffect } from 'react';
+import axios from 'axios';
+import { API_BASE_URL } from '../config/api';
 
 // Create a context for skills and learning platform state
 export const SkillsContext = createContext();
@@ -148,6 +150,9 @@ export const SkillsProvider = ({ children }) => {
     setUser(null);
     setIsAuthenticated(false);
     localStorage.removeItem('user');
+    localStorage.removeItem('userProfile');
+    // Also destroy the server session
+    axios.post(`${API_BASE_URL}/api/logout`, {}, { withCredentials: true }).catch(() => {});
   };
 
   return (
