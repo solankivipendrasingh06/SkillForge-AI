@@ -21,7 +21,7 @@ function Courses() {
   const [searchParams] = useSearchParams();
   const queryFromUrl = searchParams.get('q') || '';
 
-  const { enrollInCourse, setActiveCourseId } = useContext(SkillsContext);
+  const { isAuthenticated, enrollInCourse, setActiveCourseId, setPendingEnrollment } = useContext(SkillsContext);
 
   const [searchTerm, setSearchTerm] = useState(queryFromUrl);
   const [selectedDomain, setSelectedDomain] = useState('All');
@@ -55,6 +55,11 @@ function Courses() {
   });
 
   const handleStartLearning = (course) => {
+    if (!isAuthenticated) {
+      setPendingEnrollment(course);
+      navigate('/signup', { state: { course } });
+      return;
+    }
     enrollInCourse(course);
     setActiveCourseId(course.id);
     navigate('/course-summary');

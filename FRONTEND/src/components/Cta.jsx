@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+
 function Cta() {
   return (
     <>
@@ -18,9 +20,9 @@ function Cta() {
         <p style={{ fontSize: "1.4rem", margin: "15px 0" }}>
           Join our community of learners today!
         </p>
-        <a href="/my-profile" className="btn btn-success btn-lg">
+        <Link to="/courses" className="btn btn-success btn-lg">
           Get Started Now
-        </a>
+        </Link>
       </div>
     </>
   );

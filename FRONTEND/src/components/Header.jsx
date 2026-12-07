@@ -36,16 +36,13 @@ function Header() {
         <div className="d-flex flex-wrap align-items-center justify-content-between gap-3">
           
           {/* Brand Logo */}
-          <Link to="/" className="d-flex align-items-center text-white text-decoration-none me-3">
+          <Link to="/" className="d-flex align-items-center text-white text-decoration-none me-3 flex-shrink-0">
             <img
               src={SkillForgeImage}
-              alt="SkillForge Logo"
-              height="45"
-              className="rounded-3 shadow-sm me-2 bg-white p-1"
+              alt="SkillForge"
+              className="rounded-3 shadow-sm bg-white px-2 py-1 img-fluid"
+              style={{ height: '42px', width: 'auto', maxWidth: '170px', objectFit: 'contain' }}
             />
-            <span className="fw-extrabold fs-4 tracking-tight bg-gradient-brand text-transparent bg-clip-text">
-              SkillForge
-            </span>
           </Link>
 
           {/* Navigation Links */}

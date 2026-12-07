@@ -1,4 +1,4 @@
-import { Route, Routes } from 'react-router-dom';
+import { Route, Routes, Navigate } from 'react-router-dom';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import Home from './components/Home';
 import './App.css';
@@ -24,6 +24,7 @@ function App() {
         <Route path="/my-profile" element={<MyProfile />} />
         <Route path="/contact" element={<ContactUs />} />
         <Route path="/course-summary" element={<CourseSummary />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </SkillsProvider>
   );

@@ -29,6 +29,16 @@ export const SkillsProvider = ({ children }) => {
   // Active course selected for roadmap viewing
   const [activeCourseId, setActiveCourseId] = useState('web-dev-fullstack');
 
+  // Pending course when unauthenticated user clicks Enroll Now before signing up / logging in
+  const [pendingCourse, setPendingCourse] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem('pendingCourse');
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
+
   // Load state from localStorage on component mount
   useEffect(() => {
     const storedUser = localStorage.getItem('user');
@@ -86,6 +96,30 @@ export const SkillsProvider = ({ children }) => {
     if (storedActiveCourse) {
       setActiveCourseId(storedActiveCourse);
     }
+
+    // Check server session if localStorage does not have a user
+    if (!storedUser) {
+      axios
+        .get(`${API_BASE_URL}/api/me`, { withCredentials: true })
+        .then((res) => {
+          if (res.data?.user) {
+            setUser(res.data.user);
+            setIsAuthenticated(true);
+            const prof = {
+              name: res.data.user.name || 'Learner',
+              email: res.data.user.email || '',
+              location: res.data.user.location || 'Remote',
+              skills: res.data.user.skills || ['JavaScript'],
+            };
+            setProfileData(prof);
+            localStorage.setItem('user', JSON.stringify(res.data.user));
+            localStorage.setItem('userProfile', JSON.stringify(prof));
+          }
+        })
+        .catch(() => {
+          // Not authenticated on server — expected for guests
+        });
+    }
   }, []);
 
   const saveAssessmentResult = (results) => {
@@ -117,14 +151,40 @@ export const SkillsProvider = ({ children }) => {
   };
 
   const enrollInCourse = (course) => {
-    const exists = enrolledCourses.some(c => c.id === course.id);
+    if (!course) return;
+    const courseId = course.id || activeCourseId;
+    const exists = enrolledCourses.some(c => c.id === courseId);
     if (!exists) {
-      const updated = [...enrolledCourses, course];
+      const updated = [...enrolledCourses, { ...course, id: courseId }];
       setEnrolledCourses(updated);
       localStorage.setItem('enrolledCourses', JSON.stringify(updated));
     }
-    setActiveCourseId(course.id);
-    localStorage.setItem('activeCourseId', course.id);
+    setActiveCourseId(courseId);
+    localStorage.setItem('activeCourseId', courseId);
+  };
+
+  const setPendingEnrollment = (course) => {
+    setPendingCourse(course || null);
+    if (course) {
+      sessionStorage.setItem('pendingCourse', JSON.stringify(course));
+    } else {
+      sessionStorage.removeItem('pendingCourse');
+    }
+  };
+
+  const clearPendingEnrollment = () => {
+    setPendingCourse(null);
+    sessionStorage.removeItem('pendingCourse');
+  };
+
+  const completePendingEnrollment = (courseOverride = null) => {
+    const targetCourse = courseOverride || pendingCourse;
+    clearPendingEnrollment();
+    if (targetCourse) {
+      enrollInCourse(targetCourse);
+      return '/course-summary';
+    }
+    return '/courses';
   };
 
   const login = (userData) => {
@@ -149,6 +209,7 @@ export const SkillsProvider = ({ children }) => {
   const logout = () => {
     setUser(null);
     setIsAuthenticated(false);
+    clearPendingEnrollment();
     localStorage.removeItem('user');
     localStorage.removeItem('userProfile');
     // Also destroy the server session
@@ -179,7 +240,11 @@ export const SkillsProvider = ({ children }) => {
         enrolledCourses,
         enrollInCourse,
         activeCourseId,
-        setActiveCourseId
+        setActiveCourseId,
+        pendingCourse,
+        setPendingEnrollment,
+        clearPendingEnrollment,
+        completePendingEnrollment
       }}
     >
       {children}

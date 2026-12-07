@@ -1,7 +1,28 @@
-import React from 'react';
+import React, { useContext } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { FaStar, FaStarHalfAlt } from 'react-icons/fa'; // Importing the star icons
+import { SkillsContext } from '../context/SkillsContext';
+import { ALL_COURSES } from '../data/courseData';
 
 const ExploreMoreCourses = ({ courses, onCourseSelect }) => {
+  const navigate = useNavigate();
+  const { isAuthenticated, enrollInCourse, setPendingEnrollment } = useContext(SkillsContext);
+
+  const handleEnroll = (e, course) => {
+    e.stopPropagation();
+    const matchedCourse =
+      ALL_COURSES.find((c) => c.title.toLowerCase() === course.title?.toLowerCase()) ||
+      ALL_COURSES[0];
+
+    if (!isAuthenticated) {
+      setPendingEnrollment(matchedCourse);
+      navigate('/signup', { state: { course: matchedCourse } });
+      return;
+    }
+
+    enrollInCourse(matchedCourse);
+    navigate('/course-summary');
+  };
   const openCourseLink = (course) => {
     if (course?.courseLink) {
       window.open(course.courseLink, '_blank');
@@ -59,7 +80,7 @@ const ExploreMoreCourses = ({ courses, onCourseSelect }) => {
           <p className="card-text">
             <strong style={{ cursor: 'pointer' }}>{course.price}</strong>
           </p>
-          <button className="btn btn-primary" onClick={(e) => e.stopPropagation()}>
+          <button type="button" className="btn btn-primary" onClick={(e) => handleEnroll(e, course)}>
             Enroll Now
           </button>
         </div>
