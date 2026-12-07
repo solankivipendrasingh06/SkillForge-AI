@@ -30,7 +30,16 @@ const Login = () => {
     }
   }, [isAuthenticated, navigate, pendingCourse, location.state]);
 
-  const handleExitToHome = () => {
+  const handleGoBack = () => {
+    clearPendingEnrollment();
+    if (window.history.state && window.history.state.idx > 0) {
+      navigate(-1);
+    } else {
+      navigate('/');
+    }
+  };
+
+  const handleGoHome = () => {
     clearPendingEnrollment();
     navigate('/');
   };
@@ -87,20 +96,19 @@ const Login = () => {
         <div style={styles.topActions}>
           <button
             type="button"
-            onClick={handleExitToHome}
-            style={styles.homeButton}
-            title="Return to Home Page"
+            onClick={handleGoBack}
+            style={styles.backButton}
+            title="Go back to previous page"
           >
-            ← Go to Home
+            ← Back
           </button>
           <button
             type="button"
-            onClick={handleExitToHome}
-            style={styles.exitButton}
-            aria-label="Exit login"
-            title="Exit login and return home"
+            onClick={handleGoHome}
+            style={styles.homeButton}
+            title="Return to Home Page"
           >
-            ✕ Exit
+            Go to Home
           </button>
         </div>
 
@@ -173,21 +181,21 @@ const styles = {
     marginBottom: '20px',
     gap: '10px',
   },
-  homeButton: {
+  backButton: {
     padding: '7px 14px',
-    backgroundColor: '#f1f5f9',
-    color: '#334155',
+    backgroundColor: 'transparent',
+    color: '#475569',
     border: '1px solid #cbd5e1',
     borderRadius: '20px',
     fontSize: '13px',
     fontWeight: '600',
     cursor: 'pointer',
   },
-  exitButton: {
+  homeButton: {
     padding: '7px 14px',
-    backgroundColor: 'transparent',
-    color: '#64748b',
-    border: '1px solid #e2e8f0',
+    backgroundColor: '#f1f5f9',
+    color: '#0f172a',
+    border: '1px solid #cbd5e1',
     borderRadius: '20px',
     fontSize: '13px',
     fontWeight: '600',
